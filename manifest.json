@@ -1,0 +1,25 @@
+
+{
+  "id": "/",
+  "name": "ABD FAMILY WEB",
+  "short_name": "ABD FAMILY",
+  "description": "Connecting families, clans and friends",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#071426",
+  "theme_color": "#071426",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
