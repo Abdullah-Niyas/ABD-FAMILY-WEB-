@@ -1828,7 +1828,7 @@
     try {
       projects.forEach((pr) => { if (pr.tree && Array.isArray(pr.tree.people)) fillChildNumbers(pr.tree.people); });
       const safe = projects.map((project) => ({
-        title: project.title, desc: project.desc, date: project.date, saved: !!project.saved, pinned: !!project.pinned, version: '2.1', childNumbersV21: !!project.childNumbersV21,
+        title: project.title, desc: project.desc, date: project.date, lang: project.lang || 'en', saved: !!project.saved, pinned: !!project.pinned, version: '2.1', childNumbersV21: !!project.childNumbersV21,
         tree: project.tree ? {
           nextId: project.tree.nextId,
           people: (project.tree.people || []).map(({ img, ...person }) => person)
@@ -2215,9 +2215,7 @@
     { code: 'ta', name: 'தமிழ்' },
     { code: 'ml', name: 'മലയാളം' },
     { code: 'ar', name: 'العربية' },
-    { code: 'hi', name: 'हिन्दी' },
-    { code: 'ja', name: '日本語' },
-    { code: 'zh', name: '中文 (普通话)' }
+    { code: 'hi', name: 'हिन्दी' }
   ];
   const I18N = {
     en: { rel_Father: 'Father', rel_Mother: 'Mother', rel_Sibling: 'Sibling', rel_Friend: 'Friend', rel_Spouse: 'Spouse', rel_Child: 'Child', rel_Other: 'Other',
@@ -2264,7 +2262,8 @@
       hint_empty: '添加你自己（我）开始你的家族网络。' }
   };
   // Chosen language, remembered on this device
-  let lang = (() => { try { return localStorage.getItem('abd_lang') || 'en'; } catch (e) { return 'en'; } })();
+  // Language is kept per project (saved on the project), so each project keeps its own choice
+  let lang = 'en';
   // Interface text (headers, buttons, labels) always stays English.
   // Only the tree threads, clan names, Connections results and History use TT, which shows Tamil when chosen.
   const T = (k) => I18N.en[k] || k;
@@ -2311,12 +2310,16 @@
     'shaik': 'ஷேக்', 'sheik': 'ஷேக்', 'basha': 'பாஷா', 'ameer': 'அமீர்', 'anwar': 'அன்வர்', 'latheef': 'லத்தீஃப்',
     'kader': 'காதர்', 'sultan': 'சுல்தான்', 'jaffer': 'ஜாஃபர்', 'salim': 'சலீம்', 'samsudeen': 'சம்சுதீன்',
     'nazeer': 'நசீர்', 'shameem': 'ஷமீம்', 'nisa': 'நிசா', 'zainab': 'ஜைனப்', 'aisha': 'ஆயிஷா', 'khadeeja': 'கதீஜா',
-    'sumaiya': 'சுமையா', 'imran': 'இம்ரான்', 'kareem': 'கரீம்', 'salma': 'சல்மா', 'yusuf': 'யூசுப்', 'kaanjan': 'காஞ்சன்', 'kaanjaan': 'காஞ்சன்', 'neer': 'நீர்', 'salaar': 'சாலார்', 'devara': 'தேவரா'
+    'sumaiya': 'சுமையா', 'imran': 'இம்ரான்', 'kareem': 'கரீம்', 'salma': 'சல்மா', 'yusuf': 'யூசுப்', 'kaanjan': 'காஞ்சன்', 'kaanjaan': 'காஞ்சன்', 'neer': 'நீர்', 'salaar': 'சாலார்', 'devara': 'தேவரா',
+    'abubakker': 'அபூபக்கர்', 'abubakar': 'அபூபக்கர்', 'abubacker': 'அபூபக்கர்', 'abubakkar': 'அபூபக்கர்',
+    'siddiq': 'சித்திக்', 'siddik': 'சித்திக்', 'sithik': 'சித்திக்', 'siddique': 'சித்திக்', 'siddiqui': 'சித்திக்',
+    'rasin': 'ரசின்', 'veriyan': 'வெறியன்', 'rayan': 'ராயன்'
   };
   // Clan names (full name, with or without the space)
   const TA_CLAN = {
     'thakkattai': 'தக்காட்டை', 'kaanjan': 'காஞ்சன்', 'kaanjaan': 'காஞ்சன்', 'neer': 'நீர்', 'salaar': 'சாலார்',
-    'devara': 'தேவரா', 'san': 'சான்', 'mooku oorunji': 'மூக்கு ஊருஞ்சி', 'mookuoorunji': 'மூக்கு ஊருஞ்சி'
+    'devara': 'தேவரா', 'san': 'சான்', 'mooku oorunji': 'மூக்கு ஊருஞ்சி', 'mookuoorunji': 'மூக்கு ஊருஞ்சி',
+    'rasin': 'ரசின்', 'veriyan': 'வெறியன்', 'rayan': 'ராயன்'
   };
   const taName = (word) => {
     const w = String(word || '');
@@ -2403,6 +2406,9 @@
       if (dg) { base = DIGRAPH[dg]; len = 2; }
       else {
         base = BASE[c] || c;
+        // English n: ந only at the start or before a vowel (Nisha); at the end or before a consonant it is ன் (Rasin, Veriyan)
+        const nextIsVowel = i + 1 < w.length && isV(w[i + 1]);
+        if (c === 'n' && i > 0 && !nextIsVowel) base = 'ன';
         if ((c === 'c' || c === 'g') && 'eiy'.includes(w[i + 1])) base = c === 'c' ? 'ஸ' : 'ஜ';
         len = 1;
       }
@@ -2422,6 +2428,96 @@
   };
   const enOrdinal = (n) => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
   // Siblings: male அண்ணன் / தம்பி, female அக்கா / தங்கை; elder or younger when the child numbers show it
+  // Generation names for ancestors (up) and descendants; depth 2 = grandparent/grandchild, 3 = great-grandparent, ...
+  // Tamil follows the family table: கொள்ளு / எள்ளு / கோடி, then 6-ம் / 6-வது தலைமுறை.
+  const TA_GEN = {
+    up: {
+      male: { 2: 'தாத்தா', 3: 'கொள்ளுத் தாத்தா', 4: 'எள்ளுத் தாத்தா', 5: 'கோடித் தாத்தா', 6: '6-ம் தலைமுறைத் தாத்தா' },
+      female: { 2: 'பாட்டி', 3: 'கொள்ளுப் பாட்டி', 4: 'எள்ளுப் பாட்டி', 5: 'கோடிப் பாட்டி', 6: '6-ம் தலைமுறைப் பாட்டி' }
+    },
+    down: {
+      male: { 2: 'பேரன்', 3: 'கொள்ளுப் பேரன்', 4: 'எள்ளுப் பேரன்', 5: 'கோடிப் பேரன்', 6: '6-வது தலைமுறைப் பேரன்' },
+      female: { 2: 'பேத்தி', 3: 'கொள்ளுப் பேத்தி', 4: 'எள்ளுப் பேத்தி', 5: 'கோடிப் பேத்தி', 6: '6-வது தலைமுறைப் பேத்தி' }
+    }
+  };
+  function genWordEn(depth, up, male) {
+    const word = up ? (male ? 'Grandfather' : 'Grandmother') : (male ? 'Grandson' : 'Granddaughter');
+    if (depth === 2) return word;
+    if (depth === 3) return 'Great-' + word;
+    const n = depth - 2;
+    const nth = n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
+    return nth + ' Great-' + word;
+  }
+  // Relation through a spouse, two or more generations deep, in a straight line:
+  //  B = spouse of X, X is A's grandson  -> "B is A's Grandson's wife"
+  //  A is B's husband's grandfather      -> "A is B's husband's Grandfather"
+  function inLawSentence(a, b, steps, str, aName, bName) {
+    const bFemale = b.gender === 'female';
+    if (/^(p{2,}|c{2,})s$/.test(str)) {
+      const x = steps[steps.length - 2].to;
+      const d = str.length - 1;
+      return bName + ' is ' + aName + "'s " + genWordEn(d, str[0] === 'p', x.gender === 'male') + "'s " + (bFemale ? 'wife' : 'husband') + '.';
+    }
+    if (/^s(p{2,}|c{2,})$/.test(str)) {
+      const d = str.length - 1;
+      return bName + ' is ' + aName + "'s " + (a.gender === 'female' ? 'husband' : 'wife') + "'s " + genWordEn(d, str[1] === 'p', b.gender === 'male') + '.';
+    }
+    return null;
+  }
+  function genWordTa(depth, up, male) {
+    const row = TA_GEN[up ? 'up' : 'down'][male ? 'male' : 'female'];
+    if (row[depth]) return row[depth];
+    return depth + (up ? '-ம் தலைமுறைத் ' + (male ? 'தாத்தா' : 'பாட்டி') : '-வது தலைமுறைப் ' + (male ? 'பேரன்' : 'பேத்தி'));
+  }
+  for (let d = 2; d <= 6; d++) for (const up of [true, false]) for (const male of [true, false]) {
+    TA_TERM[genWordEn(d, up, male).toLowerCase()] = genWordTa(d, up, male);
+  }
+  // Tamil genitive: கொள்ளுப் பேரன் -> கொள்ளுப் பேரனின், தாத்தா -> தாத்தாவின், பாட்டி -> பாட்டியின்
+  const taGen = (w) => (/ன்$/.test(w) ? w.slice(0, -1) + 'ின்' : /ா$/.test(w) ? w + 'வின்' : /ி$/.test(w) ? w + 'யின்' : w + 'இன்');
+  // In-law terms through a spouse, in English and Tamil
+  for (let d = 2; d <= 6; d++) for (const up of [true, false]) for (const xMale of [true, false]) for (const bFemale of [true, false]) {
+    TA_TERM[genWordEn(d, up, xMale).toLowerCase() + "'s " + (bFemale ? 'wife' : 'husband')] = taGen(genWordTa(d, up, xMale)) + ' ' + (bFemale ? 'மனைவி' : 'கணவர்');
+  }
+  for (let d = 2; d <= 6; d++) for (const up of [true, false]) for (const bMale of [true, false]) for (const aFemale of [true, false]) {
+    TA_TERM[(aFemale ? 'husband' : 'wife') + "'s " + genWordEn(d, up, bMale).toLowerCase()] = (aFemale ? 'கணவரின்' : 'மனைவியின்') + ' ' + genWordTa(d, up, bMale);
+  }
+  // Grandparent's brother / sister in Tamil (same for paternal and maternal side)
+  for (const side of ['paternal', 'maternal']) {
+    Object.assign(TA_TERM, {
+      ['elder great-uncle (' + side + ')']: 'பெரிய தாத்தா',
+      ['younger great-uncle (' + side + ')']: 'சின்னத் தாத்தா',
+      ['great-aunt (' + side + ')']: 'தாத்தா வழி அத்தை / பாட்டி',
+      ['great-uncle (' + side + ')']: 'பாட்டி வழி மாமா / தாத்தா',
+      ['elder great-aunt (' + side + ')']: 'பெரிய பாட்டி',
+      ['younger great-aunt (' + side + ')']: 'சின்னப் பாட்டி',
+      ['uncle-in-law (' + side + ')']: 'மாமா',
+      ['aunt-in-law (' + side + ')']: 'மாமி'
+    });
+  }
+  // Brother's or sister's child, by the sibling's age (அண்ணன் / தம்பி / அக்கா / தங்கை)
+  Object.assign(TA_TERM, {
+    "nephew (elder brother's son)": 'அண்ணன் மகன்',
+    "nephew (younger brother's son)": 'தம்பி மகன்',
+    "niece (elder brother's daughter)": 'அண்ணன் மகள்',
+    "niece (younger brother's daughter)": 'தம்பி மகள்',
+    "nephew (elder sister's son)": 'அக்கா மகன்',
+    "nephew (younger sister's son)": 'தங்கை மகன்',
+    "niece (elder sister's daughter)": 'அக்கா மகள்',
+    "niece (younger sister's daughter)": 'தங்கை மகள்'
+  });
+  // Father's brother: பெரியப்பா (elder) / சித்தப்பா (younger). Father's sister: அத்தை.
+  // Mother's brother: மாமா. Mother's sister: பெரியம்மா (elder) / சின்னம்மா (younger).
+  Object.assign(TA_TERM, {
+    'elder uncle (paternal)': 'பெரியப்பா',
+    'younger uncle (paternal)': 'சித்தப்பா',
+    'elder uncle (maternal)': 'மாமா',
+    'younger uncle (maternal)': 'மாமா',
+    'aunt (paternal)': 'அத்தை',
+    'elder aunt (paternal)': 'அத்தை',
+    'younger aunt (paternal)': 'அத்தை',
+    'elder aunt (maternal)': 'பெரியம்மா',
+    'younger aunt (maternal)': 'சின்னம்மா'
+  });
   Object.assign(TA_TERM, {
     'brother (elder)': 'அண்ணன்', 'brother (younger)': 'தம்பி', 'brother': 'அண்ணன் / தம்பி',
     'sister (elder)': 'அக்கா', 'sister (younger)': 'தங்கை', 'sister': 'அக்கா / தங்கை'
@@ -2740,6 +2836,38 @@ const pMarriage = document.getElementById('pMarriage');
     return String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase().replace(/(^|[\s'-])([\p{L}])/gu, (_, sep, ch) => sep + ch.toLocaleUpperCase());
   }
 
+  // Relation picker: every choice is a sentence about the person being edited (P) and the ticked person (Q).
+  // Saved values are unchanged: 'Child' on P means P is Q's child; 'Father' / 'Mother' mean P is Q's parent.
+  const formPersonName = () => (pFirst.value || '').trim() || 'This person';
+  const formPersonGender = () => (personForm.elements.gender ? personForm.elements.gender.value : '') || '';
+  const childWord = (g) => (g === 'male' ? 'son' : g === 'female' ? 'daughter' : 'child');
+  const parentWord = (g) => (g === 'male' ? 'father' : g === 'female' ? 'mother' : 'parent');
+  const RELATION_CHOICES = ['Child', 'Parent', 'Spouse', 'Sibling', 'Friend', 'Other'];
+  const storedRelFor = (choice, pGender) => (choice === 'Parent' ? (pGender === 'female' ? 'Mother' : 'Father') : choice);
+  const choiceForStored = (rel) => (rel === 'Father' || rel === 'Mother' ? 'Parent' : (RELATIONS.includes(rel) ? rel : 'Other'));
+  const relOptionText = (choice, pName, pG, qName) => {
+    if (choice === 'Child') return 'Child: ' + pName + " is " + qName + "'s " + childWord(pG);
+    if (choice === 'Parent') return 'Parent: ' + pName + " is " + qName + "'s " + parentWord(pG);
+    return choice;
+  };
+  const PLURAL_REL = { Spouse: 'spouses', Sibling: 'siblings', Friend: 'friends' };
+  const relPreviewText = (choice, pName, pG, qName, qG) => {
+    if (choice === 'Child') return pName + ' is ' + qName + "'s " + childWord(pG) + '. ' + qName + ' is ' + pName + "'s " + parentWord(qG) + '.';
+    if (choice === 'Parent') return pName + ' is ' + qName + "'s " + parentWord(pG) + '. ' + qName + ' is ' + pName + "'s " + childWord(qG) + '.';
+    if (PLURAL_REL[choice]) return pName + ' and ' + qName + ' are ' + PLURAL_REL[choice] + '.';
+    return '';
+  };
+  function refreshRelRow(row) {
+    const sel = row.querySelector('select');
+    const cb = row.querySelector('input[type=checkbox]');
+    const q = personById(Number(cb.value));
+    if (!q || !sel) return;
+    const pName = formPersonName(), pG = formPersonGender(), qName = q.first;
+    [...sel.options].forEach((o) => { o.textContent = relOptionText(o.value, pName, pG, qName); });
+    row.querySelector('.rel-preview').textContent = relPreviewText(sel.value, pName, pG, qName, q.gender);
+  }
+  function refreshAllRelRows() { pLinks.querySelectorAll('.link-row').forEach(refreshRelRow); }
+
   function buildPersonLinkRows(personBeingEdited = null, onlyPerson = null, presetRel = null) {
     pLinks.textContent = '';
     (onlyPerson ? [onlyPerson] : people().filter(p => !personBeingEdited || p.id !== personBeingEdited.id)).forEach((p) => {
@@ -2755,19 +2883,25 @@ const pMarriage = document.getElementById('pMarriage');
       const sel = document.createElement('select');
       sel.className = 'rel-select';
       sel.setAttribute('aria-label', 'Relation to ' + p.first);
-      RELATIONS.forEach((r) => { const o = document.createElement('option'); o.value = r; o.textContent = TR_REL(r); sel.append(o); });
+      const pNow = formPersonName(), pG = formPersonGender();
+      RELATION_CHOICES.forEach((c) => { const o = document.createElement('option'); o.value = c; o.textContent = relOptionText(c, pNow, pG, p.first); sel.append(o); });
       const txt = document.createElement('input');
       txt.type = 'text'; txt.className = 'input rel-text';
       txt.placeholder = 'Describe the relation (e.g. Cousin, Uncle, Godparent)'; txt.maxLength = 40;
       const isCustom = oldLink && !RELATIONS.includes(oldLink.rel);
-      sel.value = isCustom ? 'Other' : (oldLink?.rel || presetRel || 'Friend');
+      sel.value = isCustom ? 'Other' : choiceForStored(oldLink?.rel || presetRel || 'Friend');
       txt.value = isCustom ? oldLink.rel : '';
       txt.classList.toggle('is-hidden', sel.value !== 'Other');
-      sel.addEventListener('change', () => txt.classList.toggle('is-hidden', sel.value !== 'Other'));
-      row.append(cb, who, sel, txt); pLinks.append(row);
+      const preview = document.createElement('div');
+      preview.className = 'rel-preview';
+      sel.addEventListener('change', () => { txt.classList.toggle('is-hidden', sel.value !== 'Other'); refreshRelRow(row); });
+      row.append(cb, who, sel, txt, preview); pLinks.append(row);
     });
+    setTimeout(refreshAllRelRows, 0);
   }
 
+  pFirst.addEventListener('input', refreshAllRelRows);
+  personForm.addEventListener('change', refreshAllRelRows);
   let pendingChildLink = null;   // { parentId, order } chosen in the Child 1-10 popup
   // Child order: children of the person being modified, grouped by the other parent, numbered 1, 2, 3...
   function coParentOfChild(child, parent) {
@@ -2928,7 +3062,8 @@ const pMarriage = document.getElementById('pMarriage');
     const oldLinks = (editingPersonId !== null && personById(editingPersonId)) ? personById(editingPersonId).links : [];
     const links = rows.map(r => {
       const id = Number(r.querySelector('input[type=checkbox]').value);
-      const rel = r.querySelector('select').value === 'Other' ? r.querySelector('.rel-text').value.trim() : r.querySelector('select').value;
+      const choice = r.querySelector('select').value;
+      const rel = choice === 'Other' ? r.querySelector('.rel-text').value.trim() : storedRelFor(choice, formPersonGender());
       const link = { id, rel };
       const kept = oldLinks.find(l => l.id === id && l.rel === rel && l.order);
       if (kept) link.order = kept.order;
@@ -3136,6 +3271,44 @@ const pMarriage = document.getElementById('pMarriage');
   }
 
   let cardPersonId = null;
+  // Generation roles (ancestors above, descendants below), worked out from the parent-child links.
+  // Stored data is not changed: depth 2 = grandparent/grandchild, 3 = great-grandparent, and so on.
+  const lineageParents = (x) => people().filter((q) => q.id !== x.id && childLinkOf(x, q));
+  const lineageChildren = (x) => people().filter((c) => c.id !== x.id && childLinkOf(c, x));
+  function generationRelatives(p, up, maxDepth = 12) {
+    const next = up ? lineageParents : lineageChildren;
+    const seen = new Set([p.id]);
+    const out = [];
+    let frontier = [p];
+    for (let d = 1; d <= maxDepth && frontier.length; d++) {
+      const nf = [];
+      frontier.forEach((x) => next(x).forEach((q) => {
+        if (seen.has(q.id)) return;
+        seen.add(q.id); nf.push(q);
+        if (d >= 2) out.push({ person: q, depth: d });
+      }));
+      frontier = nf;
+    }
+    return out;
+  }
+  // Card labels use the same generation names (English or Tamil, following the chosen language)
+  function genRoleLabel(depth, up, gender) {
+    const male = gender === 'male';
+    return lang === 'ta' ? genWordTa(depth, up, male) : genWordEn(depth, up, male);
+  }
+  // Paternal or maternal side, seen from the focal person. Only for grandparents and grandchildren.
+  // Grandparent: the side of the parent it goes through (father = paternal, mother = maternal).
+  // Grandchild: the side of the child it goes through (son = paternal, daughter = maternal).
+  function sideFor(focal, q) {
+    if (!focal || !q || focal.id === q.id) return null;
+    const steps = relationPath(focal, q);
+    if (!steps || steps.length !== 2) return null;
+    const pure = steps.map((st) => st.step).join('');
+    if (pure !== 'pp' && pure !== 'cc') return null;
+    const maternal = steps[0].to.gender === 'female';
+    if (lang === 'ta') return maternal ? 'தாய்வழி' : 'தந்தைவழி';
+    return maternal ? 'Maternal side' : 'Paternal side';
+  }
   function showPersonCard(p) {
     cardPersonId = p.id;
     personCard.dataset.personId = String(p.id);
@@ -3221,6 +3394,18 @@ const pMarriage = document.getElementById('pMarriage');
       else dateLines.push('MARRIED ' + spouses.map((o) => ((o.first || '') + ' ' + (o.last || '')).trim().toUpperCase()).join(', '));
     }
     document.getElementById('pcDates').textContent = dateLines.join('\n');
+    // Paternal or maternal side of each relative (two or more generations up)
+    document.querySelectorAll('#pcRelList .pc-rel-row').forEach((row) => {
+      const nm = row.querySelector('.pc-rel-name');
+      const q = nm ? people().find((x) => personName(x) === nm.textContent.trim()) : null;
+      const side = q ? sideFor(p, q) : null;
+      const lab = row.querySelector('.pc-rel-label');
+      if (!side || !lab) return;
+      const tag = document.createElement('span');
+      tag.className = 'pc-side-tag';
+      tag.textContent = side;
+      lab.after(tag);
+    });
     personCard.classList.add('show');
   }
 
@@ -3425,7 +3610,7 @@ const pMarriage = document.getElementById('pMarriage');
     { id: 'abdai', keys: ['what is abd ai', 'who are you', 'what can you do', 'what can abd ai do', 'what are you'],
       answer: 'I am ABD AI, the assistant for ABD FAMILY WEB. I can explain the website, find people in a project, explain how two people are related and show where features are. I only answer about this website and its family records.' },
     { id: 'clanview', keys: ['clan view', 'clan page', 'galaxy view', 'clan galaxy'],
-      answer: 'Clan view: press the galaxy button on the family tree page to see that project\'s clans as crests in space. Tap a clan to see its members in generation order. The globe icon changes names to English, Tamil, Malayalam, Arabic, Hindi, Japanese or Mandarin.' },
+      answer: 'Clan view: press the galaxy button on the family tree page to see that project\'s clans as crests in space. Tap a clan to see its members in generation order. The globe icon changes names to English, Tamil, Malayalam, Arabic or Hindi.' },
     { id: 'clan', keys: ['what is a clan', 'meaning of clan', 'clan meaning', 'what does clan mean'],
       answer: 'A clan is a group that people in the web belong to. Each clan you create appears in the galaxy with its own crest and its own ring colour.' },
     { id: 'tree', keys: ['how the family tree works', 'how does the family tree work', 'how the tree works', 'how does the tree work', 'how tree works'],
@@ -3774,7 +3959,8 @@ const pMarriage = document.getElementById('pMarriage');
   };
   const closeFamilyView = () => document.getElementById('familyViewModal').classList.add('hidden');
   document.getElementById('pcFamilyBtn').addEventListener('click', openFamilyView);
-  document.getElementById('pcClose').addEventListener('click', () => personCard.classList.remove('show'));
+  // Closing the person card also closes the full family list opened from it: Back then lands on the Tree page
+  document.getElementById('pcClose').addEventListener('click', () => { personCard.classList.remove('show'); closeFamilyView(); });
   // Relation popup: Parents, Spouse, Child, Sibling; each opens the add relative form
   const relPickModal = document.getElementById('relPickModal');
   const RELATIVE_CHOICES = [
@@ -4171,7 +4357,10 @@ const pMarriage = document.getElementById('pMarriage');
     const path = [aName, ...pathItems];
     let sentence;
     let side = '';
-    if (str === 's') {
+    const inLaw = inLawSentence(a, b, steps, str, aName, bName);
+    if (inLaw) {
+      sentence = inLaw;
+    } else if (str === 's') {
       sentence = bName + ' is ' + aName + "'s " + (female ? 'wife' : 'husband') + '.';
     } else if (/^p+s$/.test(str) && ups === 1) {
       // A's parent's spouse who is not A's parent: step-parent
@@ -4194,7 +4383,8 @@ const pMarriage = document.getElementById('pMarriage');
     } else if (str === 'ppcs') {
       // A's parent's sibling's spouse: aunt or uncle by marriage (side from A's parent)
       const paternalSide = steps[0].to.gender !== 'female';
-      sentence = bName + ' is ' + aName + "'s " + (female ? 'Aunt' : 'Uncle') + ' (' + (paternalSide ? 'Paternal' : 'Maternal') + ').';
+      // Aunt's husband / uncle's wife: by marriage only (மாமா / மாமி), not பெரியப்பா / சித்தப்பா
+      sentence = bName + ' is ' + aName + "'s " + (female ? 'Aunt-in-law' : 'Uncle-in-law') + ' (' + (paternalSide ? 'Paternal' : 'Maternal') + ').';
     } else if (str === 'spcc') {
       // A's spouse's sibling's child: niece or nephew by marriage
       sentence = bName + ' is ' + aName + "'s " + (female ? 'Niece' : 'Nephew') + '.';
@@ -4216,11 +4406,38 @@ const pMarriage = document.getElementById('pMarriage');
         const shared = parentsOf(b).filter((q) => mine.includes(q.id)).length;
         term = shared >= 2 ? pick(['brother', 'sister']) : pick(['half brother', 'half sister']);
       } else if (ups === 2 && downs === 1) {
-        // Uncle or aunt: paternal if on the father's side, maternal if on the mother's side
+        // Uncle or aunt: paternal if on the father's side, maternal if on the mother's side.
+        // Elder or younger than the parent, from the child numbers under the shared grandparent.
         const paternal = steps[0].to.gender !== 'female';
-        term = (female ? 'Aunt' : 'Uncle') + ' (' + (paternal ? 'Paternal' : 'Maternal') + ')';
+        const parentOfA = steps[0].to, grandOfA = steps[1].to, sibOfParent = steps[2].to;
+        const pNo = childLinkOf(parentOfA, grandOfA)?.order, sNo = childLinkOf(sibOfParent, grandOfA)?.order;
+        const elderSib = pNo != null && sNo != null && pNo !== sNo ? sNo < pNo : null;
+        const ageWord = elderSib === null ? '' : (elderSib ? 'Elder ' : 'Younger ');
+        term = ageWord + (female ? 'Aunt' : 'Uncle') + ' (' + (paternal ? 'Paternal' : 'Maternal') + ')';
+      } else if (str === 'pcc') {
+        // A's brother's or sister's child: nephew / niece. Named by the sibling being elder or younger than A
+        // (from the child numbers under their shared parent). அண்ணன் மகன், தம்பி மகன், அக்கா மகள், தங்கை மகன்...
+        const sib = steps[1].to, parent = steps[0].to;
+        const aNo = childLinkOf(a, parent)?.order, sNo = childLinkOf(sib, parent)?.order;
+        const elderSib = aNo != null && sNo != null && aNo !== sNo ? sNo < aNo : null;
+        const sibWord = (sib.gender === 'female' ? 'Sister' : 'Brother');
+        const kind = female ? 'Niece' : 'Nephew';
+        term = elderSib === null ? kind : kind + " (" + (elderSib ? 'Elder ' : 'Younger ') + sibWord + "'s " + (female ? 'Daughter' : 'Son') + ')';
+      } else if (str === 'pppc') {
+        // Grandparent's brother or sister: great-uncle / great-aunt. Elder or younger than the grandparent
+        // (from the child numbers under their shared parent). Names follow the family table in Tamil.
+        const g = steps[1].to, parent = steps[2].to, sib = steps[3].to;
+        const gNo = childLinkOf(g, parent)?.order, sNo = childLinkOf(sib, parent)?.order;
+        const gMale = g.gender === 'male', sMale = sib.gender === 'male';
+        const sideWord = steps[0].to.gender === 'female' ? 'Maternal' : 'Paternal';
+        const agePrefix = sMale === gMale && gNo != null && sNo != null && gNo !== sNo ? (sNo < gNo ? 'Elder ' : 'Younger ') : '';
+        term = agePrefix + (sMale ? 'Great-Uncle' : 'Great-Aunt') + ' (' + sideWord + ')';
       } else if (ups === 2 && downs === 2) {
         term = 'Cousin';
+      } else if ((ups === 0 && downs >= 2) || (downs === 0 && ups >= 2)) {
+        // Direct line up or down: grandfather, great-grandson, 2nd great-grandfather, ... (same names as the card)
+        // genWordEn takes 'male': the relative (b) is male when not female
+        term = ups > 0 ? genWordEn(ups, true, !female) : genWordEn(downs, false, !female);
       } else {
         const terms = KIN_TERMS[ups + '-' + downs];
         term = terms ? pick(terms) : null;
@@ -4575,9 +4792,11 @@ const pMarriage = document.getElementById('pMarriage');
   }
   function histEvents() {
     const ev = [];
+    const focal = people().find((q) => q.isMe) || null;
+    const who = (p) => personName(p) + (sideFor(focal, p) ? ' (' + sideFor(focal, p) + ')' : '');
     histPeople().forEach((p) => {
-      if (p.dob) ev.push({ date: p.dob, kind: 'birth', text: personName(p) + (lang === 'ta' ? ' பிறந்தார்' : ' was born') });
-      if (p.death) ev.push({ date: p.death, kind: 'death', text: personName(p) + (lang === 'ta' ? ' மறைந்தார்' : ' passed away') });
+      if (p.dob) ev.push({ date: p.dob, kind: 'birth', text: who(p) + (lang === 'ta' ? ' பிறந்தார்' : ' was born') });
+      if (p.death) ev.push({ date: p.death, kind: 'death', text: who(p) + (lang === 'ta' ? ' மறைந்தார்' : ' passed away') });
     });
     return ev.sort((x, y) => x.date.localeCompare(y.date));
   }
@@ -4639,6 +4858,10 @@ const pMarriage = document.getElementById('pMarriage');
   document.getElementById('viewBtn').addEventListener('click', () => setViewMode(!treeViewMode));
 
   function openTree(p) {
+    // Use this project's own language (new projects start in English)
+    lang = LANGS.some((l) => l.code === p.lang) ? p.lang : 'en';
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     if (!treeReadOnly) setViewMode(false);
     treeProject = p;
     setRestoreUI();
@@ -4648,6 +4871,10 @@ const pMarriage = document.getElementById('pMarriage');
     treeTitle.textContent = p.title;
     projectScreen.classList.add('hidden');
     treeScreen.classList.remove('hidden');
+    // Same language in every project: re-apply the saved language to this tree's labels
+    applyTreeLabels(); updateLangToggles();
+    // Record the tree as one Back step right away, so later screen changes cannot add extra steps
+    if (window.__abdWriteEntry) window.__abdWriteEntry(false);
     treeResize();
     tv.zoom = 1; tv.camX = 0; tv.camY = 0; tv.galaxyMode = false;
     if (p.tree.people.length > 1) fitTreeView();
@@ -6136,7 +6363,7 @@ const pMarriage = document.getElementById('pMarriage');
   }
   function setLang(code) {
     lang = code;
-    try { localStorage.setItem('abd_lang', code); } catch (e) { /* storage not available */ }
+    if (treeProject) { treeProject.lang = code; persistProjects(); }
     document.documentElement.lang = code;
     document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
     applyTreeLabels();
@@ -7221,7 +7448,7 @@ const pMarriage = document.getElementById('pMarriage');
       s: () => SV(hi(194, 10, '<path d="M6 7h8M5 10h10M6 13h8" stroke="#eee" stroke-width="1.4" fill="none"/>') + hi(220, 10) + hb(246, 10, 66, '+ Add yourself', true) + ht(204, 20) + hl(110, 70, 160, 110) + hl(210, 70, 160, 110) + hl(160, 110, 160, 150) + hn(110, 70, 'Dad') + hn(210, 70, 'Mom') + hn(160, 110, 'Me', 1) + hn(160, 150, 'Son', 0, 13) + hx(50, 74, 'Gen 1', 8) + hx(50, 114, 'Gen 2', 8) + hx(50, 154, 'Gen 3', 8)) },
     { t: 'Clan view (galaxy)', d: 'Press the galaxy button at the bottom of the family web page to see the clans of that project as crests in space. Tap a clan crest to see its members in generation order.',
       s: () => SV('<circle cx="160" cy="90" r="44" fill="none" stroke="#2a2f2d" stroke-width="1"/><circle cx="160" cy="90" r="72" fill="none" stroke="#1c201e" stroke-width="1"/>' + hn(160, 90, 'Nair', 1, 19) + hn(108, 62, 'Menon', 0, 14) + hn(214, 118, 'Pillai', 0, 14) + hn(122, 140, 'Iyer', 0, 12) + ht(160, 90) + hx(160, 172, 'Tap a clan crest to see its members')) },
-    { t: 'Choose your language', d: 'Press the globe icon on the family web page to show names and labels in English, Tamil, Malayalam, Arabic, Hindi, Japanese or Mandarin. Arabic switches the page to right to left.',
+    { t: 'Choose your language', d: 'Press the globe icon on the family web page to show names and labels in English, Tamil, Malayalam, Arabic or Hindi. Arabic switches the page to right to left.',
       s: () => SV(hi(194, 10, '<circle cx="204" cy="20" r="6" fill="none" stroke="#3cff7a" stroke-width="1.3"/><path d="M198 20h12" stroke="#3cff7a" stroke-width="1.2"/>') + ht(204, 20) + hb(70, 44, 180, 'English', true) + hb(70, 70, 180, 'தமிழ்') + hb(70, 96, 180, 'മലയാളം') + hb(70, 122, 180, 'العربية') + hx(160, 168, 'Pick a language from the list')) },
     { t: 'Save, share and keep a copy', d: 'In a project\u2019s ⋮ menu use Save to mark it saved, or Share to get a read-only link that anyone can open. Press the gear icon on the projects page to export everything as CSV or JSON, or to import a file again.',
       s: () => SV('<rect x="170" y="20" width="120" height="108" rx="12" fill="#0b0b0b" stroke="#444"/>' + hx(230, 40, 'Rename', 9, '#eee') + hx(230, 58, 'Save', 9, '#eee') + hx(230, 76, 'Share', 9, '#3cff7a') + hx(230, 94, 'Settings', 9, '#eee') + hx(230, 112, 'Delete', 9, '#ff7a7a') + ht(230, 72) + '<rect x="20" y="40" width="130" height="70" rx="14" fill="#101010" stroke="#333"/>' + hx(85, 70, 'My family', 11, '#fff') + hx(85, 90, '⋮ Project options', 8) + hx(160, 160, 'Export and import: gear icon on the Projects page')) },
@@ -7770,14 +7997,6 @@ function show(id) {
 
 function showAuth(pane) {
   show('auth');
-  $$('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === pane ? 'true' : 'false'));
-  $('#loginForm').hidden = pane !== 'login';
-  $('#signupForm').hidden = pane !== 'signup';
-  $('#switchRow').innerHTML = pane === 'login'
-    ? "Don't have an account yet? <button class=\"link\" id=\"toSignup\" type=\"button\">Register</button>"
-    : "Already have an account? <button class=\"link\" id=\"toLogin\" type=\"button\">Log in</button>";
-  $('#toSignup')?.addEventListener('click', () => showAuth('signup'));
-  $('#toLogin')?.addEventListener('click', () => showAuth('login'));
 }
 
 function setErr(id, msg) {
@@ -7802,85 +8021,15 @@ function enterApp(name, email) {
   toast(`Welcome, ${name.split(' ')[0]}`);
 }
 
-function sendOTP(email) {
-  pendingEmail = email;
-  otpCode = String(Math.floor(100000 + Math.random() * 900000));
-  $('#otpEmail').textContent = email;
-  $$('#otpBoxes input').forEach(i => i.value = '');
-  $('#otpErr').textContent = '';
-  show('otp');
-  $$('#otpBoxes input')[0].focus();
-  // Demo only: a real build emails this code via SMTP.
-  toast(`Demo code: ${otpCode}`, 8000);
-}
-
-$$('.tab').forEach(t => t.addEventListener('click', () => showAuth(t.dataset.tab)));
-$('#forgotBtn').addEventListener('click', () => { $('#fEmail').value = $('#lEmail').value; show('forgot'); });
-$('#forgotBack').addEventListener('click', () => showAuth('login'));
-$('#otpBack').addEventListener('click', () => showAuth('signup'));
-
-$('#loginForm').addEventListener('submit', e => {
-  e.preventDefault();
-  clearErrs(e.target);
-  const email = $('#lEmail').value, pass = $('#lPass').value;
-  let ok = true;
-  if (!emailOK(email)) { setErr('lEmail', 'Enter a valid email address.'); ok = false; }
-  if (pass.length < 8) { setErr('lPass', 'Password must be at least 8 characters.'); ok = false; }
-  if (!ok) return;
-  enterApp(email.split('@')[0], email);
-});
-
-$('#signupForm').addEventListener('submit', e => {
-  e.preventDefault();
-  clearErrs(e.target);
-  const name = $('#sName').value.trim(), email = $('#sEmail').value, pass = $('#sPass').value;
-  let ok = true;
-  if (name.length < 2) { setErr('sName', 'Enter your full name.'); ok = false; }
-  if (!emailOK(email)) { setErr('sEmail', 'Enter a valid email address.'); ok = false; }
-  if (pass.length < 8) { setErr('sPass', 'Use at least 8 characters.'); ok = false; }
-  if (!ok) return;
-  pendingName = name;
-  sendOTP(email);
-});
-
-const boxes = $$('#otpBoxes input');
-boxes.forEach((box, i) => {
-  box.addEventListener('input', () => {
-    box.value = box.value.replace(/\D/g, '').slice(0, 1);
-    if (box.value && boxes[i + 1]) boxes[i + 1].focus();
-  });
-  box.addEventListener('keydown', e => {
-    if (e.key === 'Backspace' && !box.value && boxes[i - 1]) boxes[i - 1].focus();
-  });
-  box.addEventListener('paste', e => {
-    e.preventDefault();
-    const digits = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
-    digits.split('').forEach((d, k) => { if (boxes[k]) boxes[k].value = d; });
-    (boxes[Math.min(digits.length, 5)] || box).focus();
-  });
-});
-
-$('#verifyBtn').addEventListener('click', () => {
-  const code = boxes.map(b => b.value).join('');
-  if (code.length < 6) { $('#otpErr').textContent = 'Enter all 6 digits.'; return; }
-  if (code !== otpCode) { $('#otpErr').textContent = 'That code is incorrect. Try again or resend.'; return; }
-  $('#otpErr').textContent = '';
-  enterApp(pendingName, pendingEmail);
-});
-
-$('#resendBtn').addEventListener('click', () => sendOTP(pendingEmail));
-
-$('#forgot').addEventListener('submit', e => {
-  e.preventDefault();
-  clearErrs(e.target);
-  const email = $('#fEmail').value;
-  if (!emailOK(email)) { setErr('fEmail', 'Enter a valid email address.'); return; }
-  toast('If that account exists, a reset email is on its way.');
-  showAuth('login');
-});
-
 $('#googleBtn').addEventListener('click', () => enterApp('Family Member', 'member@gmail.com'));
-$('#guestBtn').addEventListener('click', () => { $('#guestBtn').hidden = true; enterApp('Guest', 'guest@family.web'); $('#openHomeBtn').click(); });
+
+// Back from the sign-in screen returns to the page before it
+document.getElementById('authBackBtn').addEventListener('click', () => {
+  document.getElementById('introScreen').classList.add('hidden');
+  document.getElementById('authHost').classList.add('hidden');
+  document.getElementById('homeScreen').classList.remove('hidden');
+});
+
 showAuth('login');
 
 $$('.eye').forEach(btn => btn.addEventListener('click', () => {
@@ -7893,8 +8042,6 @@ $$('.eye').forEach(btn => btn.addEventListener('click', () => {
 }));
 
 $('#logoutBtn').addEventListener('click', () => {
-  $('#guestBtn').hidden = false;
-  $('#lPass').value = '';
   showAuth('login');
   toast('You have been logged out.');
 });
@@ -8099,8 +8246,6 @@ document.getElementById('sideLoginBtn').addEventListener('click', () => {
 });
 document.getElementById('sideSignoutBtn').addEventListener('click', () => {
   closeSideProfile();
-  $('#guestBtn').hidden = false;
-  $('#lPass').value = '';
   document.getElementById('profileShownName').textContent = 'Guest';
   document.getElementById('homeScreen').classList.add('hidden');
   showAuth('login');
@@ -8175,6 +8320,7 @@ $('#openHomeBtn').addEventListener('click', () => {
     { open: () => isOpen('groupModal'),  back: 'gClose' },
     { open: () => isOpen('personModal'), back: 'pCancel' },
     { open: () => isOpen('langModal'),   back: 'langClose' },
+    { open: () => isOpen('authHost'), back: 'authBackBtn' },
     { open: () => { const c = document.getElementById('personCard'); return !!c && c.classList.contains('show'); }, back: 'pcClose' },
     { open: () => isOpen('aboutScreen'),    back: 'aboutBackBtn' },
     { open: () => isOpen('settingsScreen'), back: 'settingsBackBtn' },
@@ -8456,8 +8602,21 @@ $('#openHomeBtn').addEventListener('click', () => {
   ];
   const nodes = ids.map(id => document.getElementById(id)).filter(Boolean);
   const visibilityClasses = ['hidden', 'open', 'show', 'active'];
+  // The language picker and the Add yourself picker are small transient dialogs:
+  // opening or closing them must never create a Back step.
+  const noHistoryNode = el => el.id === 'langModal' ||
+    (el.id === 'relPickModal' && ['Add yourself', 'Change me to'].includes((document.getElementById('relPickTitle') || {}).textContent));
+  const currentPopup = () => {
+    const lang = document.getElementById('langModal');
+    if (lang && !lang.classList.contains('hidden')) return 'langModal';
+    const rp = document.getElementById('relPickModal');
+    if (rp && !rp.classList.contains('hidden') && noHistoryNode(rp)) return 'relPickModal';
+    const fam = document.getElementById('familyViewModal');
+    if (fam && !fam.classList.contains('hidden')) return 'familyViewModal';
+    return null;
+  };
   const read = () => [
-    ...nodes.map(el => [el.id, visibilityClasses.filter(c => el.classList.contains(c))]),
+    ...nodes.filter(el => !noHistoryNode(el)).map(el => [el.id, visibilityClasses.filter(c => el.classList.contains(c))]),
     ['__body', document.body.classList.contains('focus-mode') ? ['focus-mode'] : []]
   ];
   const key = snap => JSON.stringify(snap);
@@ -8465,11 +8624,12 @@ $('#openHomeBtn').addEventListener('click', () => {
   let last = read();
   let firstChange = true;
   let timer = 0;
+  let openPopup = null;
 
   // Closing the person card (Modify, Delete, tapping outside, etc.) must not add a
   // history entry. If it did, Back would return to the entry where the card is open.
   // Popups that are never restored by Back: the person card and the Add relative picker.
-  const POPUP_IDS = ['personCard', 'relPickModal', 'langModal'];
+  const POPUP_IDS = ['personCard', 'relPickModal', 'langModal', 'familyViewModal'];
   const popupShown = (entry) => (entry[0] === 'personCard' ? entry[1].includes('show') : !entry[1].includes('hidden'));
   const isPopupClose = (snap) => {
     return POPUP_IDS.some(id => {
@@ -8490,6 +8650,7 @@ $('#openHomeBtn').addEventListener('click', () => {
     last = snap;
   };
 
+  window.__abdWriteEntry = writeEntry;
   // The globe/entry screen is the launch gate, not a page users should return to.
   history.replaceState({ ...(history.state || {}), __abdNav: last, __abdNavEntry: true }, '', location.href);
 
@@ -8498,8 +8659,26 @@ $('#openHomeBtn').addEventListener('click', () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       const now = read();
+      const popupNow = currentPopup();
+      if (popupNow && popupNow !== openPopup) {
+        // Language or Add yourself opened: give it one entry so Back closes it first and lands on the page below.
+        openPopup = popupNow;
+        history.pushState({ ...(history.state || {}), __abdNav: last, __abdNavEntry: true, __abdPopup: popupNow }, '', location.href);
+        return;
+      }
+      if (!popupNow && openPopup) {
+        // Closed by its own button or code: remove the entry we added, without restoring or closing anything else.
+        openPopup = null;
+        if (history.state && history.state.__abdPopup) {
+          window.__abdSilentBack = true;
+          history.back();
+          setTimeout(() => { window.__abdSilentBack = false; }, 400);
+        }
+        return;
+      }
       if (key(now) === key(last) && !window.__abdReplaceNextNav) return;
-      if (!window.__abdReplaceNextNav && isPopupClose(now)) return;
+      // A card or overlay closed: rewrite the current entry so Back never restores it open again
+      if (!window.__abdReplaceNextNav && isPopupClose(now)) { writeEntry(true); return; }
       if (window.__abdReplaceNextNav) {
         // Some UI transitions (notably Create project -> Tree) must not leave
         // an intermediate form/modal as a Back destination.
@@ -8616,6 +8795,23 @@ $('#openHomeBtn').addEventListener('click', () => {
   window.__abdBackIfTrackedDestination = backIfTrackedDestination;
 
   window.addEventListener('popstate', event => {
+    const leavingPopup = openPopup;
+    openPopup = null;
+    if (window.__abdSilentBack) { window.__abdSilentBack = false; return; }
+    // The sign-in screen is not part of the saved page history: Back from it always returns to Home
+    const signInScreen = document.getElementById('authHost');
+    if (signInScreen && !signInScreen.classList.contains('hidden')) {
+      signInScreen.classList.add('hidden');
+      document.getElementById('introScreen').classList.add('hidden');
+      document.getElementById('homeScreen').classList.remove('hidden');
+      return;
+    }
+    if (leavingPopup === 'familyViewModal') {
+      // Back from Full family returns to the person card it was opened from
+      document.getElementById('familyViewModal').classList.add('hidden');
+      document.getElementById('personCard').classList.add('show');
+      return;
+    }
     const snap = event.state && event.state.__abdNav;
     if (!Array.isArray(snap)) return;
     applying = true;
@@ -8637,6 +8833,12 @@ $('#openHomeBtn').addEventListener('click', () => {
     nodes.forEach(el => {
       const classes = byId.get(el.id) || [];
       visibilityClasses.forEach(c => el.classList.toggle(c, classes.includes(c)));
+    });
+    // Add yourself is a transient picker: Back closes it and an older snapshot must never reopen it.
+    // Only tapping Add yourself again opens it.
+    ['langModal', 'relPickModal'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && noHistoryNode(el)) el.classList.add('hidden');
     });
     // The person card is a popup: Back from it returns to the Tree page, and Back
     // must never bring it back.

@@ -1,0 +1,59 @@
+/* Desktop and laptop layout. Applies only on wide screens with a mouse or trackpad.
+   Phone layout is unchanged. */
+@media (min-width: 900px) and (pointer: fine) {
+  :root { --desk-w: 1120px; }
+
+  /* Pages: centred column, not stretched edge to edge */
+  .page { padding: 36px 48px 56px; }
+  .page-head { max-width: var(--desk-w); margin: 0 auto 36px; }
+  .page-body { max-width: var(--desk-w); margin: 0 auto; }
+  .page-head h1.page-title { font-size: 2.1rem; text-align: left; }
+  .page-sub { max-width: 640px; }
+
+  /* Buttons: smaller and balanced, centred inside their row */
+  .white-clay, .clay { padding: 12px 26px; font-size: 0.92rem; min-width: 150px; }
+  .icon-btn { width: 44px; height: 44px; }
+  .page-actions, .actions { justify-content: center; align-items: center; }
+  .form-actions { justify-content: center; }
+
+  /* Home page header centred */
+  header { padding: 22px 40px; align-items: center; }
+  header .brand { text-align: center; font-size: 1.6rem; }
+  .header-row { justify-content: center; }
+  .search-wrap { width: min(420px, 40vw); }
+
+  /* Project cards: a tidy grid */
+  .project-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 22px; }
+  .project-card { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+  .project-card:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(60, 255, 122, 0.14); border-color: rgba(60, 255, 122, 0.45); }
+
+  /* Popups: centred panels */
+  .modal { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .modal-card { width: min(92vw, 520px); max-height: 86vh; overflow: auto; border-radius: 26px; }
+  .help-card { width: min(92vw, 660px); max-height: 88vh; }
+  .rel-sheet { width: min(92vw, 640px); max-height: 88vh; overflow: auto; }
+
+  /* Person card: a centred panel instead of a bottom sheet */
+  .person-card {
+    left: 50% !important;
+    right: auto !important;
+    top: 50% !important;
+    bottom: auto !important;
+    width: min(460px, 92vw) !important;
+    height: auto !important;
+    max-height: 84vh !important;
+    border-radius: 26px !important;
+    padding: 22px 26px !important;
+    transform: translate(-50%, -46%) scale(0.96) !important;
+  }
+  .person-card.show { transform: translate(-50%, -50%) scale(1) !important; }
+
+  /* Settings and About: two columns, centred */
+  .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; max-width: var(--desk-w); margin: 0 auto; }
+  .about-body { max-width: 900px; margin: 0 auto; }
+  .setting-card { border-radius: 22px; padding: 26px 28px; border: 1px solid rgba(60, 255, 122, 0.14); background: #0b0b0b; }
+
+  /* Family history and news */
+  .news-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .empty { text-align: center; }
+}

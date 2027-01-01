@@ -3716,3 +3716,10 @@ body.focus-mode .abd-ai-btn { display: none; }
   white-space: nowrap;
   cursor: pointer;
 }
+
+/* Relation picker: sentence options on their own line, live preview under each ticked person */
+.link-row .rel-select { flex: 1 1 100%; max-width: 100%; }
+.rel-preview { flex-basis: 100%; font-size: 0.8rem; color: #8fd9a8; padding: 0 4px; line-height: 1.4; }
+
+/* Paternal / maternal side tag on a relative's row */
+.pc-side-tag { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; letter-spacing: 0.04em; color: #8fd9a8; border: 1px solid rgba(60, 255, 122, 0.35); white-space: nowrap; }
