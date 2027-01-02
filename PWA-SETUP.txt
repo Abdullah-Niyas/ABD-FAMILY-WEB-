@@ -1,0 +1,8 @@
+ABD FAMILY WEB - PWA files
+
+Upload/commit all files in this ZIP to the ROOT of the GitHub repository, preserving the icons/ folder.
+Vercel should deploy automatically from the connected main branch.
+Open the HTTPS production URL in Chrome. If Install app is not immediately shown, use Chrome menu > Install app / Add to Home screen.
+
+The existing CSP was deliberately preserved. PWA registration is in an external same-origin JS file.
+The service worker caches the app shell and uses network-first navigation.
